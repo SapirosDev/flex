@@ -96,7 +96,7 @@ func TestInt_UnmarshalJSON(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var i Int
-			err := i.UnmarshalJSON(tt.input)
+			err := json.Unmarshal(tt.input, &i)
 
 			if tt.wantErr {
 				if err == nil {
@@ -135,9 +135,9 @@ func TestInt_UnmarshalJSON_Integration(t *testing.T) {
 			name:  "mixed number and string inputs",
 			input: `{"id": 123, "count": "456", "value": 0}`,
 			expected: TestStruct{
-				ID:    Int(123),
-				Count: Int(456),
-				Value: Int(0),
+				ID:    123,
+				Count: 456,
+				Value: 0,
 			},
 			wantErr: false,
 		},
