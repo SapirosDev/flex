@@ -228,13 +228,14 @@ func unmarshalBoolFromJSON(data []byte, result *bool) error {
 		// Try to unmarshal as integer (only 0 or 1 are valid)
 		var intValue int
 		if numErr := json.Unmarshal(data, &intValue); numErr == nil {
-			if intValue == 0 {
+			switch intValue {
+			case 0:
 				*result = false
 				return nil
-			} else if intValue == 1 {
+			case 1:
 				*result = true
 				return nil
-			} else {
+			default:
 				// Any other integer is invalid
 				return &json.UnmarshalTypeError{Value: string(data), Type: reflect.TypeOf(true)}
 			}
