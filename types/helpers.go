@@ -2,6 +2,7 @@ package types
 
 import (
 	"encoding/json"
+	"reflect"
 	"strconv"
 )
 
@@ -205,4 +206,77 @@ func unmarshalFloatFromJSON[T ~float32 | ~float64](data []byte, result *T, bitSi
 
 	*result = T(floatValue)
 	return nil
+}
+
+// unmarshalBoolFromJSON is a helper for unmarshaling boolean values with flexible string parsing
+func unmarshalBoolFromJSON(data []byte, result *bool) error {
+	// Handle null or empty values
+	if isNullOrEmpty(data) {
+		*result = false
+		return nil
+	}
+
+	// Handle direct boolean values
+	if !isStringValue(data) {
+		// Try to unmarshal as boolean first
+		var boolValue bool
+		if err := json.Unmarshal(data, &boolValue); err == nil {
+			*result = boolValue
+			return nil
+		}
+
+		// Try to unmarshal as integer (only 0 or 1 are valid)
+		var intValue int
+		if numErr := json.Unmarshal(data, &intValue); numErr == nil {
+			if intValue == 0 {
+				*result = false
+				return nil
+			} else if intValue == 1 {
+				*result = true
+				return nil
+			} else {
+				// Any other integer is invalid
+				return &json.UnmarshalTypeError{Value: string(data), Type: reflect.TypeOf(true)}
+			}
+		}
+
+		// If both failed, return an unmarshal type error
+		return &json.UnmarshalTypeError{Value: string(data), Type: reflect.TypeOf(true)}
+	}
+
+	// Handle string values
+	strValue, err := parseStringValue(data)
+	if err != nil {
+		return err
+	}
+
+	if strValue == "" || strValue == "null" {
+		*result = false
+		return nil
+	}
+
+	// Parse various string representations
+	switch strValue {
+	case "true", "True", "TRUE", "1":
+		*result = true
+		return nil
+	case "false", "False", "FALSE", "0":
+		*result = false
+		return nil
+	default:
+		// Try to parse as an integer (only 0 or 1 are valid)
+		if intValue, err := strconv.Atoi(strValue); err == nil {
+			if intValue == 0 {
+				*result = false
+				return nil
+			} else if intValue == 1 {
+				*result = true
+				return nil
+			} else {
+				// Any other integer is invalid
+				return &json.UnmarshalTypeError{Value: "string " + strValue, Type: reflect.TypeOf(true)}
+			}
+		}
+		return &json.UnmarshalTypeError{Value: "string " + strValue, Type: reflect.TypeOf(true)}
+	}
 }
