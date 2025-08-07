@@ -157,3 +157,52 @@ func unmarshalUintegerFromJSON[T ~uint | ~uint8 | ~uint16 | ~uint32 | ~uint64](d
 	*result = T(uintValue)
 	return nil
 }
+
+// unmarshalFloatFromJSON is a generic helper for unmarshaling floating point numbers
+func unmarshalFloatFromJSON[T ~float32 | ~float64](data []byte, result *T, bitSize int) error {
+	// Handle null or empty values
+	if isNullOrEmpty(data) {
+		*result = 0
+		return nil
+	}
+
+	// Handle direct float values
+	if !isStringValue(data) {
+		// For direct unmarshaling, we need to use the specific type to get proper precision
+		switch any(result).(type) {
+		case *float32:
+			var val float32
+			if err := json.Unmarshal(data, &val); err != nil {
+				return err
+			}
+			*result = T(val)
+		case *float64:
+			var val float64
+			if err := json.Unmarshal(data, &val); err != nil {
+				return err
+			}
+			*result = T(val)
+		}
+		return nil
+	}
+
+	// Handle string values
+	strValue, err := parseStringValue(data)
+	if err != nil {
+		return err
+	}
+
+	if strValue == "" || strValue == "null" {
+		*result = 0
+		return nil
+	}
+
+	// Convert string to float with proper bit size checking
+	floatValue, err := strconv.ParseFloat(strValue, bitSize)
+	if err != nil {
+		return err
+	}
+
+	*result = T(floatValue)
+	return nil
+}
