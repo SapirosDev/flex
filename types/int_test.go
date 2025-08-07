@@ -69,7 +69,7 @@ func TestInt_UnmarshalJSON(t *testing.T) {
 			name:     "parse empty data",
 			input:    []byte(""),
 			expected: Int(0),
-			wantErr:  false,
+			wantErr:  true,
 		},
 
 		// Test error cases
